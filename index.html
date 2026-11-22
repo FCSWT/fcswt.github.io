@@ -388,7 +388,7 @@ var CHANGELOG=[
   var sc=null;
   function hScroll(el){for(;el&&el!==mainEl&&el!==document.body;el=el.parentElement){if(el.scrollWidth>el.clientWidth+2){var o=getComputedStyle(el).overflowX;if(o==="auto"||o==="scroll")return el}}return null}
   function wrap(){return $("#main")}
-  function tabIdx(){for(var i=0;i<TABS.length;i++)if(TABS[i][0]===S.tab)return i;return 0}
+  function tabIdx(){var T=visTabs();for(var i=0;i<T.length;i++)if(T[i][0]===S.tab)return i;return 0}
   document.addEventListener("touchstart",function(e){
     mode=0;dx=0;
     var tg=e.target,inMain=tg===document.body||tg===document.documentElement||(tg.closest&&tg.closest("main"));
@@ -403,7 +403,7 @@ var CHANGELOG=[
       if(mode===1&&sc&&((dx<0&&sc.scrollLeft<sc.scrollWidth-sc.clientWidth-1)||(dx>0&&sc.scrollLeft>1)))mode=-1;
       if(mode===-1)return}
     if(e.cancelable)e.preventDefault(); // 옆으로 넘기는 중에는 위아래로 움직이지 않게
-    var i=tabIdx(),edge=(dx>0&&i===0)||(dx<0&&i===TABS.length-1);
+    var i=tabIdx(),edge=(dx>0&&i===0)||(dx<0&&i===visTabs().length-1);
     var w=wrap();w.style.transition="none";w.style.transform="translateX("+(edge?dx*.25:dx*.6)+"px)";w.style.opacity=String(1-Math.min(.35,Math.abs(dx)/900));
   },{passive:false});
   function end(){
@@ -411,11 +411,11 @@ var CHANGELOG=[
     mode=0;var w=wrap(),i=tabIdx(),v=Math.abs(dx)/Math.max(1,Date.now()-t0);
     var go=(Math.abs(dx)>70||(Math.abs(dx)>30&&v>.45))?(dx<0?1:-1):0;
     var j=i+go;
-    if(!go||j<0||j>=TABS.length){w.style.transition="transform .2s ease,opacity .2s ease";w.style.transform="";w.style.opacity="";return}
+    if(!go||j<0||j>=visTabs().length){w.style.transition="transform .2s ease,opacity .2s ease";w.style.transform="";w.style.opacity="";return}
     busy=true;var W=Math.min(innerWidth,720);
     w.style.transition="transform .16s ease-in,opacity .16s ease-in";w.style.transform="translateX("+(-go*W*.45)+"px)";w.style.opacity="0";
     setTimeout(function(){
-      S.tab=TABS[j][0];render();window.scrollTo(0,0);
+      S.tab=visTabs()[j][0];render();window.scrollTo(0,0);
       var t=document.querySelector('#tabs [data-tab="'+S.tab+'"]');if(t&&t.scrollIntoView)try{t.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})}catch(er){}
       var w2=wrap();w2.style.transition="none";w2.style.transform="translateX("+(go*W*.35)+"px)";w2.style.opacity="0";
       w2.offsetWidth;
@@ -523,6 +523,7 @@ function act(p,msg){document.body.classList.add("loading");return p.then(functio
 
 /* ---------- 화면 ---------- */
 var TABS=[["sched","일정·출석"],["notice","공지"],["match","경기 기록"],["team","팀 기록"],["stats","개인 기록"],["dues","회비"],["roster","회원"]];
+function visTabs(){return TABS.filter(function(t){return t[0]!=="dues"||isAdmin()||!!(S.d&&S.d.feeOpen)})}
 function render(){
   $("#clubName").textContent=S.club;document.title=S.club;
   if(!S.d){renderGate();return}
@@ -530,7 +531,8 @@ function render(){
   $("#side").innerHTML='<span class="who">'+(me?'<span class="whonm">'+esc(me.name)+" · </span>":"")+(isAdmin()?(S.d.staff||myId()&&S.members[myId()]&&S.members[myId()].staff?"운영진":"관리자"):"회원")+'</span><button data-act="reload" aria-label="새로고침">↻</button><button data-act="logout">로그아웃</button>';
   var reqN=isAdmin()?S.d.requests.length:0;if(S.tab==="notice")ntMarkSeen();
   var bc={roster:reqN,sched:schedTodo(),notice:ntNewCount()};
-  $("#tabs").innerHTML=TABS.map(function(t){return '<button role="tab" data-tab="'+t[0]+'" aria-selected="'+(S.tab===t[0])+'">'+t[1]+(bc[t[0]]?'<span class="badge">'+bc[t[0]]+'</span>':"")+'</button>'}).join("");
+  if(!visTabs().some(function(t){return t[0]===S.tab}))S.tab="sched";
+  $("#tabs").innerHTML=visTabs().map(function(t){return '<button role="tab" data-tab="'+t[0]+'" aria-selected="'+(S.tab===t[0])+'">'+t[1]+(bc[t[0]]?'<span class="badge">'+bc[t[0]]+'</span>':"")+'</button>'}).join("");
   var m=$("#main");
   m.innerHTML=a2hsBanner()+(S.tab==="sched"?ntBanner()+viewSched():S.tab==="notice"?viewNotice():S.tab==="match"?viewMatch():S.tab==="team"?viewTeam():S.tab==="stats"?viewStats():S.tab==="dues"?viewDues():viewRoster())+verHTML();
 }
